@@ -1,0 +1,13 @@
+Barrio Bravo
+
+index.html = el código del juego. datos_*.js = texturas y modelos (no hay que tocarlos para cambiar el código).
+
+Subir a GitHub
+1. Cree un repositorio público llamado barrio-bravo.
+2. "Add file" > "Upload files": elija los 7 archivos sueltos (se puede desde el celular), y pulse "Commit changes".
+3. Settings > Pages > Branch: main, carpeta / (root) > Save.
+4. En unos minutos el juego queda en https://SU_USUARIO.github.io/barrio-bravo/
+
+Pasarlo a otra IA o plataforma: entregue solo index.html y en BASE ponga la dirección del paso 4.
+
+Créditos: "20 NPC Characters Pack - Lowpoly" por ANTISEMITIC (Sketchfab), licencia CC-BY-4.0. Modificados.
