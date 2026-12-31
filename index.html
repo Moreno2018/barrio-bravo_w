@@ -2969,5 +2969,63 @@ caja.onpointerdown=e=>{e.preventDefault();e.stopPropagation();menuMisiones()};
 window.MISIONES={MIS,LISTA,PATRON};
 }
 </script>
+<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
+<style>#hud,#arma,#gta,#zona{font-family:Anton,Impact,sans-serif;letter-spacing:.5px;text-shadow:2px 2px 0 #000,-1px -1px 0 #000}#st b{color:#6fdc6f;font-size:22px}
+#gta{font-size:15px;color:#fff}#gta b{color:#fc3;font-size:20px;display:block}#mapa:not(.big){border-radius:50%!important;border:3px solid #000!important;box-shadow:0 0 0 2px #ddd}
+#zona{position:fixed;right:12px;bottom:200px;color:#fff;font-size:30px;pointer-events:none;transition:opacity 1s;opacity:0;z-index:2}
+#ex{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:6px;z-index:3}.cin #ex,.cin #zona,.muerto #ex{display:none}</style>
+<script>
+// ===== Remaster GTA =====
+(()=>{
+const el=(id,p=document.body)=>{const d=document.createElement('div');d.id=id;p.append(d);return d};
+const g=el('gta',$('hud')),zn=el('zona'),ex=el('ex');
+let hora=17.3,antes=performance.now(),aire=100,y=0,vy=0,estr=0,tb=0,tp=0,radio=0,paso=0,tr=0,zona='',tz=0,ts=0,lluvia=60,llueve=false,lento=0;
+const btn=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onpointerdown=e=>{e.preventDefault();f(true)};for(const n of['pointerup','pointerleave','pointercancel'])b.addEventListener(n,()=>f(false));ex.append(b);return b};
+const saltar=()=>{if(run&&!M&&!y&&!P.rag){vy=4.6;y=.01}};
+const RADIOS=['Radio apagada','La Calle FM','Salsa Brava'];
+const bRad=btn('Radio',d=>{if(d){audio();radio=(radio+1)%3;say(RADIOS[radio])}});
+btn('Correr',d=>keys.shift=d);btn('Saltar',d=>d&&saltar());
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k=='v')saltar();if(k=='r'&&M){audio();radio=(radio+1)%3;say(RADIOS[radio])}});
+// sombras y luces
+sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,far:70});sun.shadow.bias=-.0008;sc.add(sun.target);
+const faro=new T.SpotLight('#fff2cc',0,28,.55,.5);sc.add(faro,faro.target);
+const n=600,pos=new Float32Array(n*3).map((_,i)=>i%3==1?R()*12:R()*30-15),geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));
+const gotas=new T.Points(geo,new T.PointsMaterial({color:'#aac4e0',size:.07,transparent:true,opacity:.7}));gotas.frustumCulled=false;gotas.visible=false;sc.add(gotas);
+const noche=new T.Color('#10182c'),dia=new T.Color('#8fc4ee'),tarde=new T.Color('#d9805a'),cl=new T.Color();
+function ambienteVivo(dt){hora=(hora+dt/60)%24;
+ if(CASA){hemi.intensity=.8;sun.intensity=.6;faro.intensity=0;gotas.visible=false;return}
+ const d=clamp(Math.sin((hora-6)/12*Math.PI)*1.6+.15),a=Math.max(0,1-Math.abs(d-.35)*2.8);
+ if((lluvia-=dt)<0){llueve=!llueve;lluvia=llueve?45:150}
+ cl.copy(noche).lerp(dia,d).lerp(tarde,a*.75);if(llueve)cl.lerp(noche,.4);
+ sc.background.copy(cl);sc.fog.color.copy(cl);sc.fog.near=llueve?16:24+d*16;sc.fog.far=llueve?62:80+d*25;
+ cielo.visible=d<.25;hemi.color.set('#8fa3c4').lerp(dia,d*.4);hemi.intensity=.55+d*.3;
+ sun.color.set('#8899cc').lerp(cl.set('#fff0d0'),d).lerp(tarde,a*.5);sun.intensity=(.2+d*.65)*(llueve?.6:1);
+ sun.position.set(P.x+10*Math.cos(hora/4),18,P.z+7);sun.target.position.set(P.x,0,P.z);
+ faro.intensity=M&&d<.45?1.6:0;if(M){const s=Math.sin(M.a),c=Math.cos(M.a);faro.position.set(P.x+s,1.2,P.z+c);faro.target.position.set(P.x+s*12,0,P.z+c*12)}
+ gotas.visible=llueve;if(llueve){gotas.position.set(P.x,0,P.z);for(let i=1;i<n*3;i+=3){pos[i]-=18*dt;if(pos[i]<0)pos[i]+=12}geo.attributes.position.needsUpdate=true}}
+// estrellas de búsqueda
+const k0=kill;kill=function(f,mine){const c=mine&&f.kind=='cop';k0(f,mine);if(c){estr=Math.min(5,estr+1);wanted=wanted||1}};
+function busqueda(dt){if(!wanted){estr=tb=tp=0;return}estr=estr||1;if(wanted>1||CASA)return;
+ if((tb+=dt)>30){tb=0;estr=Math.min(5,estr+1)}
+ if((tp+=dt)>8){tp=0;if(ents.filter(e=>e.kind=='cop').length<estr+1){const s=R()<.5?-1:1;ent('cop',Math.floor(P.x/S)*S+3,P.z+s*24,{pose:'walk'})}}}
+function musica(dt){if(!radio||!M||(tr-=dt)>0)return;tr+=.17;if(tr<0)tr=.17;const p=paso++%16;
+ if(radio==1){if(p%4==0)tono(120,45,.15,.2,'sine');if(p%8==3||p%8==6)ruido(.08,1800,.14);if(p%4==2)tono([55,55,65,49][paso>>4&3],50,.2,.1,'triangle')}
+ else{if(p%3==0)tono(820,800,.05,.05);ruido(.03,6000,.05);if([0,3,6,10,12].includes(p))tono([262,330,392,349][paso>>2&3],260,.14,.07,'triangle')}}
+const NOMBRES=['La Loma','El Hueco','Villa Sol','Las Cruces','San Judas','El Bosque','La Terraza','Puerto Nuevo'];
+const h0=hud;hud=function(){h0();const ahora=performance.now(),dt=Math.min(.05,(ahora-antes)/1000);antes=ahora;
+ ambienteVivo(dt);busqueda(dt);musica(dt);bRad.style.display=M?'':'none';
+ const ix=jx+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),iz=jz+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+ const corre=keys.shift&&!M&&!REST&&!P.rag&&aire>1&&Math.hypot(ix,iz)>.15;
+ if(corre){const[x,z]=girar(ix,iz),l=Math.max(1,Math.hypot(x,z));move(P,x/l*4*dt,z/l*4*dt);P.h.spine.rotation.x=.28;aire-=22*dt}else aire=Math.min(100,aire+12*dt);
+ if(y){vy-=13*dt;y=Math.max(0,y+vy*dt);P.h.g.position.y=y;P.h.knees.forEach(q=>q.rotation.x=y)}
+ const hh=String(hora|0).padStart(2,'0')+':'+String(hora%1*60|0).padStart(2,'0');
+ const t=`<b>${'★'.repeat(estr)}${'☆'.repeat(5-estr)}</b>${hh}${M?' · '+Math.round(Math.abs(M.s)*3.6)+' km/h':''}${aire<99?' · Aire '+(aire|0)+'%':''}`;if(g.h!==t)g.innerHTML=g.h=t;
+ const z=NOMBRES[(((Math.floor(P.x/S/2)*3+Math.floor(P.z/S/2))%8)+8)%8];if(z!==zona&&!CASA){zona=z;zn.textContent=z;tz=3}tz-=dt;zn.style.opacity=tz>0&&!CASA?1:0;
+ if((ts-=dt)<0){ts=1.5;sc.traverse(o=>{if(o.isMesh&&!o.userData.sh){o.userData.sh=1;const m=o.material;if(m&&!m.transparent&&!m.isMeshBasicMaterial){o.castShadow=o.receiveShadow=true}else if(o.parent===cielo)o.castShadow=false}})}
+ // si el celular va lento, quita las sombras del sol
+ lento=dt>.042?lento+dt:Math.max(0,lento-dt);if(lento>6&&sun.castShadow)sun.castShadow=false;
+};
+})();
+</script>
 </body>
 </html>
