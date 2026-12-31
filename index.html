@@ -2851,6 +2851,23 @@ const morirM=morir;morir=function(){fallar('lo mataron.');morirM()};
 const arrestM=arrest;arrest=function(){fallar('lo metieron preso.');arrestM()};
 // los personajes fijos no se pueden atropellar
 const lanzarM=lanzar;lanzar=function(p,vx,vz,v){if(!p.fijo)lanzarM(p,vx,vz,v)};
+
+// --- menú de misiones: tocar el aviso de misión ---
+const SITIOS=[['Cualquier calle: acérquese a un civil'],['Cualquier calle: acérquese a un civil'],['Contacto: sale al azar entre 4 puntos'],['Casa del moroso',{x:-36.5,z:34}],['3 tiendas del barrio',TIENDAS[0]],['Zona del combo enemigo',{x:-56,z:-36.5}]];
+function marcar(p){irA(p);say('Destino marcado. Siga la línea en el mapa.')}
+function menuMisiones(){if(!run||J||CINE)return;
+  const k=MIS.n%LISTA.length,a=MIS.act,b=CASA?CASA.out:P,m=p=>`${Math.round(dist(p,b))} m`;
+  const filas=LISTA.map((q,i)=>{const est=i<k?'✅ Cumplida':i>k?'🔒 Bloqueada':a?'▶ En curso':'⭐ Disponible';
+    const [txt,p]=SITIOS[i];return `<p style="margin:8px 0;text-align:left;opacity:${i>k?.6:1}"><b>${i+1}. ${q.n}</b> · ${est}<br>📍 ${txt}${p?' · '+m(p):''}<br>💰 ${plata(q.pago)} · ${q.xp} XP</p>`}).join('');
+  const d=destino(),botones=[];
+  if(a&&d)botones.push([`Guiarme a la misión (${m(d)})`,()=>marcar(destino())]);
+  botones.push([`Guiarme donde El Patrón (${m(PATRON)})`,()=>marcar(PATRON)]);
+  if(!a&&SITIOS[k][1])botones.push(['Ver el lugar de la próxima misión',()=>marcar(SITIOS[k][1])]);
+  botones.push(['Cerrar',()=>{}]);
+  dialog(`<h2>Misiones</h2><p>Las misiones se aceptan hablando con El Patrón, en orden.</p><div style="max-height:38vh;overflow:auto">${filas}</div>`,botones);
+  $('dlg').style.maxHeight='92vh';$('dlg').style.overflowY='auto'}
+document.head.insertAdjacentHTML('beforeend','<style>#mision{pointer-events:auto!important;cursor:pointer;white-space:pre-line}#mision::after{content:"\\A☰ Ver misiones";color:#f5b52e}</style>');
+caja.onpointerdown=e=>{e.preventDefault();e.stopPropagation();menuMisiones()};
 window.MISIONES={MIS,LISTA,PATRON};
 }
 </script>
