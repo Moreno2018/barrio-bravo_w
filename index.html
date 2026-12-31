@@ -52,7 +52,7 @@ body.rob>:not(.escena){opacity:0!important;pointer-events:none!important}
 <div id="msg"></div><div id="joy"></div><div id="negro"></div><div class="panel" id="dlg" style="z-index:5"></div>
 <div id="btns"><button id="atk">Atacar</button><button id="act">Hurgar / comprar</button><button id="slp" style="display:none">Dormir</button><button id="bag">Inventario</button></div>
 <div class="panel" id="inv"></div>
-<div class="panel" id="intro" style="display:block"><h1>Barrio Bravo</h1><p>Muévase arrastrando el dedo en la pantalla (en PC: WASD o flechas, espacio ataca, E hurga o lotea, I inventario). Para dormir busque los colchones marcados en el mapa.</p><p>Cada combo manda en su cuadra. Si roba a un vecino, llegan los tombos. Los jíbaros venden drogas que curan pero lo dejan volando, y abusar lo tumba. Si salva a alguien de un atraco, gana doble XP.</p><p style="font-size:12px;opacity:.7">Personajes: "20 NPC Characters Pack - Lowpoly" (https://sketchfab.com/3d-models/20-npc-characters-pack-lowpoly-be953ba983844586895ef8caf303e3f4) por ANTISEMITIC (https://sketchfab.com/antisemitic), licencia CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Modificados: esqueleto, pose y color de la ropa.</p><button id="go">Salir a la calle</button><p id="estado" style="color:#f5b52e">Cargando… Si este aviso no se quita en un minuto, descargue el archivo y ábralo en Chrome con internet.</p></div>
+<div class="panel" id="intro" style="display:block"><h1>Barrio Bravo</h1><p>Muévase arrastrando el dedo en la pantalla (en PC: WASD o flechas, espacio ataca, E hurga o lotea, I inventario). Para dormir busque los colchones marcados en el mapa. Para ganar plata, busque a El Patrón (la P amarilla del mapa): él le da las misiones.</p><p>Cada combo manda en su cuadra. Si roba a un vecino, llegan los tombos. Los jíbaros venden drogas que curan pero lo dejan volando, y abusar lo tumba. Si salva a alguien de un atraco, gana doble XP.</p><p style="font-size:12px;opacity:.7">Personajes: "20 NPC Characters Pack - Lowpoly" (https://sketchfab.com/3d-models/20-npc-characters-pack-lowpoly-be953ba983844586895ef8caf303e3f4) por ANTISEMITIC (https://sketchfab.com/antisemitic), licencia CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Modificados: esqueleto, pose y color de la ropa.</p><button id="go">Salir a la calle</button><p id="estado" style="color:#f5b52e">Cargando… Si este aviso no se quita en un minuto, descargue el archivo y ábralo en Chrome con internet.</p></div>
 <script>
 // Texturas, modelos y audio. Para otra plataforma ponga aquí la dirección de GitHub Pages:
 // const BASE='https://moreno2018.github.io/barrio-bravo_w/';
@@ -2713,6 +2713,146 @@ const camaraM=camara;camara=function(dt){camaraM(dt);
  if(M&&!M.car&&M.fpg&&M.fpg.visible){M.g.updateMatrixWorld(true);punos(M).forEach((q,i)=>{const G=M.lean.worldToLocal(q.getWorldPosition(V3())),a=M.fpg.brazos[i],s=i?1:-1;
   a.position.set(G.x,G.y+.03,G.z-.07);const d=V3().set(s*.3,G.y+.22,-.42).sub(a.position).normalize();a.rotation.set(-Math.asin(d.y),Math.atan2(d.x,d.z),0)})}};
 document.getElementById('estado')?.remove();
+</script>
+<script>
+// ===== v37: misiones iniciales (El Patrón) =====
+{
+const PATRON={x:6.5,z:8};
+const MIS={n:0,act:null,patron:null};
+const equipo=()=>(zone(P.x,P.z).t+1+(R()*5|0))%6;
+const sano=e=>e&&ents.includes(e)&&!e.muerto&&e.kind!='muerto';
+
+// personaje fijo de misión: aparece al acercarse y vuelve si el juego lo descargó
+function figura(slot,kind,sitio,extra){
+  if(slot.e&&ents.includes(slot.e))return slot.e;
+  if(Math.hypot(sitio.x-P.x,sitio.z-P.z)>60)return null;
+  const e=slot.e=ent(kind,sitio.x,sitio.z,Object.assign({pose:'stand'},extra));despejar(e);e.h.g.position.set(e.x,0,e.z);return e}
+const fuera=slot=>{if(slot&&slot.e&&ents.includes(slot.e))remove(slot.e)};
+
+function premio(cash,xp){P.cash+=cash;P.xp+=xp;while(P.xp>=need()){P.xp-=need();P.lvl++;P.hp=maxHp()}}
+function irA(p){GPS.d=p?{x:p.x,z:p.z}:null;GPS.r=[]}
+function limpiar(){const a=MIS.act;if(!a)return;
+  for(const s of a.slots)fuera(s);for(const e of a.extras)if(ents.includes(e))remove(e);
+  MIS.act=null;irA(null)}
+function fallar(txt){if(!MIS.act)return;limpiar();say('Misión fallida: '+txt)}
+function cumplir(){const a=MIS.act,m=a.m;a.extras=[];limpiar();MIS.n++;premio(m.pago,m.xp);
+  say(`¡Misión cumplida! ${m.n}: ${plata(m.pago)} y ${m.xp} XP`)}
+
+// --- venta callejera (cigarrillos y mercancía) ---
+function accionVenta(a){
+  const c=ents.find(e=>e.kind=='civ'&&!e.cliente&&!e.rag&&!e.moto&&dist(e,P)<2.5);if(!c)return null;
+  return[a.m.boton,()=>{c.cliente=true;
+    if(R()<a.m.rechazo)return say('«Yo no quiero nada, ábrase.»');
+    premio(a.m.precio,8);a.van++;
+    if(ents.some(e=>e.kind=='cop'&&dist(e,P)<18)||R()<a.m.soplo){wanted=wanted||4;say('¡Lo sapearon! Vienen los tombos.')}
+    else say(`Venta ${a.van}/${a.m.meta}: ${plata(a.m.precio)}`);
+    if(a.van>=a.m.meta)cumplir()}]}
+const venta=(n,desc,boton,meta,precio,rechazo,soplo,pago,xp)=>({n,desc,boton,meta,precio,rechazo,soplo,pago,xp,
+  ficha:a=>`Ventas ${a.van}/${a.m.meta}`,accion:accionVenta});
+
+// --- paquete contra reloj ---
+const ENTREGAS=[{x:83.5,z:64},{x:-76.5,z:52},{x:52,z:-76.5},{x:43.5,z:96}];
+const paquete={n:'El paquete',desc:'Lleve este paquete al contacto. No pregunte qué hay adentro. Tiene 90 segundos.',pago:20000,xp:80,
+  empezar(a){a.meta=pick(ENTREGAS);a.tiempo=90;a.slots=[{}];irA(a.meta)},
+  ficha:a=>`Entregue el paquete · ${Math.ceil(a.tiempo)} s`,
+  donde:a=>a.meta,
+  tick(a,dt){a.tiempo-=dt;if(a.tiempo<0)return fallar('se le hizo tarde.');
+    figura(a.slots[0],'contacto',a.meta,{fijo:true});
+    if(!a.emboscada&&!CASA&&dist(P,a.meta)<40){a.emboscada=true;const t=equipo();
+      for(const s of[-1,1]){const e=ent('gang',a.meta.x+s*4,a.meta.z+s*3,{team:t,pose:'walk'});despejar(e);e.enojado=e.angry=true;a.extras.push(e)}
+      say('¡Pilas! Otro combo quiere el paquete.')}},
+  accion(a){const c=a.slots[0].e;return c&&ents.includes(c)&&dist(c,P)<3?['Entregar paquete',cumplir]:null}};
+
+// --- amenaza al moroso ---
+function ponerBravo(e){e.kind='gang';e.team=equipo();e.w='cuchillo';arm(e.h,e.w);e.pose='walk';e.enojado=e.angry=true;e.cd=.8}
+const moroso={n:'El moroso',desc:'Un man me debe plata hace meses. Vaya y amenácelo. Si se pone bravo, túmbelo.',pago:25000,xp:100,
+  empezar(a){a.meta={x:-36.5,z:34};a.slots=[{}];irA(a.meta)},
+  ficha:a=>a.pelea?'Tumbe al moroso':'Amenace al moroso',
+  donde:a=>sano(a.slots[0].e)?a.slots[0].e:a.meta,
+  tick(a){const s=a.slots[0],e=figura(s,'moroso',a.meta,{mision:true});
+    if(e&&a.pelea){if(e.kind!='gang')ponerBravo(e);else if(!e.enojado)e.enojado=e.angry=true}},
+  accion(a){const e=a.slots[0].e;if(a.pelea||!sano(e)||dist(e,P)>2.8)return null;
+    return['Amenazar',()=>{if(R()<.5){say('«¡Ya, ya! Tome la plata, no me haga nada.»');return cumplir()}
+      a.pelea=true;ponerBravo(e);say('«¡Conmigo no se meta, gonorrea!»')}]},
+  caido:()=>cumplir()};
+
+// --- vacuna a los tenderos ---
+const TIENDAS=[{x:6.5,z:33},{x:43.5,z:12},{x:6.5,z:-27}];
+const vacuna={n:'La vacuna',desc:'Tres tenderos no han pagado la cuota de «seguridad». Cóbreles. Usted verá cómo los convence.',pago:15000,xp:150,
+  empezar(a){a.slots=TIENDAS.map(()=>({}));irA(TIENDAS[0])},
+  ficha:a=>`Cuotas ${a.van}/3`,
+  donde:a=>TIENDAS.map((t,i)=>[t,i]).filter(([,i])=>!a.slots[i].pago).map(([t])=>t).sort((x,y)=>dist(x,P)-dist(y,P))[0],
+  tick(a){TIENDAS.forEach((t,i)=>figura(a.slots[i],'tendero',t,{fijo:true}))},
+  accion(a){const i=a.slots.findIndex(s=>!s.pago&&s.e&&ents.includes(s.e)&&dist(s.e,P)<2.8);if(i<0)return null;
+    const cobrar=txt=>{a.slots[i].pago=true;a.van++;premio(10000,15);say(`${txt} (+$10.000, ${a.van}/3)`);
+      if(a.van>=3)return cumplir();irA(vacuna.donde(a))};
+    return['Extorsionar',()=>dialog('<h2>«¿Otra vez con la cuota? El negocio está malo, parcero.»</h2>',[
+      ['Amenazarlo',()=>{if(R()<.7)return cobrar('«Está bien, tome.»');wanted=wanted||4;say('«¡Auxilio!» Llamó a los tombos. Vuelva cuando se calme.')}],
+      ['Romperle la vitrina',()=>{wanted=wanted||4;cobrar('«¡No más! Ahí tiene.» Los vecinos llamaron a la policía.')}],
+      ['Dejarlo por ahora',()=>{}]])]}};
+
+// --- el encargo (sicariato) ---
+const encargo={n:'El encargo',desc:'El jefe del combo enemigo se está metiendo en mi cuadra. Quiébrelo y vuelva sin que lo cojan.',pago:60000,xp:300,
+  empezar(a){a.meta={x:-56,z:-36.5};a.slots=[{}];a.team=equipo();
+    if(!P.items.some(i=>i.w&&gun(i.w)))P.items.push({w:'pistola'});P.ammo+=12;irA(a.meta)},
+  ficha:a=>a.hecho?'Vuelva donde El Patrón':'Elimine al jefe enemigo',
+  donde:a=>a.hecho?PATRON:sano(a.slots[0].e)?a.slots[0].e:a.meta,
+  tick(a){if(a.hecho)return;const s=a.slots[0],nuevo=!s.e||!ents.includes(s.e),e=figura(s,'gang',a.meta,{team:a.team,mision:true});
+    if(e&&nuevo){e.hp=e.max=90+P.lvl*22;
+      a.extras=a.extras.filter(o=>ents.includes(o));
+      while(a.extras.length<2){const o=ent('gang',e.x+(a.extras.length?3:-3),e.z+2,{team:a.team,pose:'stand'});despejar(o);a.extras.push(o)}}},
+  accion:()=>null,
+  caido(a){if(a.hecho)return;a.hecho=true;a.slots=[];wanted=wanted||4;irA(PATRON);say('Objetivo abajo. ¡Ábrase antes de que lleguen los tombos!')}};
+
+const LISTA=[
+  venta('Cigarrillos sueltos','Empecemos suave. Venda 5 paquetes de cigarrillos a la gente del barrio.','Vender cigarrillos',5,1500,.2,0,5000,40),
+  venta('La mercancía','Ahora sí. Tres bolsitas de Monte Verde. Ojo con los sapos y los tombos.','Ofrecer mercancía',3,8000,.3,.25,10000,60),
+  paquete,moroso,vacuna,encargo];
+
+function aceptar(){const m=LISTA[MIS.n%LISTA.length];MIS.act={m,van:0,slots:[],extras:[]};m.empezar&&m.empezar(MIS.act);say('Misión: '+m.n)}
+function hablar(){const a=MIS.act,seguir=['Seguir',()=>{}];
+  if(a){if(a.m===encargo&&a.hecho){if(wanted)return say('«¡Me trae a los tombos! Piérdalos primero.»');return cumplir()}
+    return dialog(`<h2>El Patrón: «¿Ya está lo que le pedí?»</h2><p>${a.m.n}: ${a.m.ficha(a)}</p>`,[seguir,['Abandonar misión',()=>fallar('la abandonó.')]])}
+  const m=LISTA[MIS.n%LISTA.length];
+  dialog(`<h2>El Patrón · ${m.n}</h2><p>«${m.desc}»</p><p>Pago: ${plata(m.pago)} · ${m.xp} XP</p>`,[['Aceptar',aceptar],['Ahora no',()=>{}]])}
+
+function accion(){
+  if(!run||J||CASA||M||CINE||JG||SUBE||P.rag)return null;
+  const p=MIS.patron&&MIS.patron.e;if(p&&ents.includes(p)&&dist(p,P)<2.8)return['Hablar con El Patrón',hablar];
+  return MIS.act?MIS.act.m.accion(MIS.act):null}
+
+// --- interfaz ---
+const caja=document.createElement('div');caja.id='mision';document.body.append(caja);
+document.head.insertAdjacentHTML('beforeend',`<style>#mision{position:fixed;left:8px;top:calc(112px + env(safe-area-inset-top,0px));max-width:min(44vw,220px);background:#000b;border-left:3px solid #f5b52e;border-radius:6px;padding:5px 8px;font:700 11px/1.35 sans-serif;pointer-events:none;z-index:3;white-space:pre-line}.cin #mision{display:none}</style>`);
+const flecha=new T.Mesh(new T.ConeGeometry(.3,.7,4),new T.MeshBasicMaterial({color:'#f5b52e'}));flecha.rotation.x=Math.PI;flecha.visible=false;sc.add(flecha);
+const destino=()=>MIS.act?(MIS.act.m.donde?MIS.act.m.donde(MIS.act):null):PATRON;
+
+let antes=performance.now();
+function tick(){
+  const t=performance.now(),dt=Math.min(.05,(t-antes)/1000);antes=t;
+  MIS.patron||={};figura(MIS.patron,'patron',PATRON,{a:1.57,hp:1e9,max:1e9,fijo:true});
+  if(MIS.act&&run&&!CINE&&!J){const a=MIS.act,o=a.slots[0]&&a.slots[0].e;
+    if(o&&o.mision&&(o.muerto||o.kind=='muerto')&&a.m.caido)a.m.caido(a);
+    else if(a.m.tick)a.m.tick(a,dt)}
+  const d=destino(),b=CASA?CASA.out:P;
+  flecha.visible=!!d&&!CASA&&!J;if(d){flecha.position.set(d.x,3+Math.sin(t/250)*.15,d.z);flecha.rotation.y=t/500}
+  const a=MIS.act,txt=J?'':a?`${a.m.n}\n${a.m.ficha(a)}${d?` · ${Math.round(dist(d,b))} m`:''}`:`Misiones: busque a El Patrón · ${Math.round(dist(PATRON,b))} m`;
+  if(caja.textContent!==txt)caja.textContent=txt;caja.style.display=txt?'':'none'}
+
+const mapaM=dibujarMapa;dibujarMapa=function(){mapaM();const d=destino();if(!d||J)return;
+  const c=mapa.getContext('2d'),b=CASA?CASA.out:P,qx=grande?b.x+PAN.x:b.x,qz=grande?b.z+PAN.z:b.z,e=grande?.9:2.6;
+  const x=clamp(150+(d.x-qx)*e,18,282),y=clamp(150+(d.z-qz)*e,18,282);
+  c.fillStyle='#f5b52e';c.beginPath();c.arc(x,y,15,0,7);c.fill();c.fillStyle='#111';c.font='bold 22px sans-serif';c.textAlign='center';c.fillText(MIS.act?'!':'P',x,y+8)};
+const casaM=casaTick;casaTick=function(){casaM();tick()};
+const actM=act;act=function(){const x=accion();if(x)return x[1]();actM()};$('act').onpointerdown=e=>{e.preventDefault();act()};
+const hudM=hud;hud=function(){hudM();const x=accion();if(x){$('act').textContent=x[0];$('act').dataset.i=''}};
+const killM=kill;kill=function(f,mine){killM(f,mine);const a=MIS.act;if(a&&f.mision&&a.m.caido&&a.slots[0]&&a.slots[0].e===f)a.m.caido(a)};
+const morirM=morir;morir=function(){fallar('lo mataron.');morirM()};
+const arrestM=arrest;arrest=function(){fallar('lo metieron preso.');arrestM()};
+// los personajes fijos no se pueden atropellar
+const lanzarM=lanzar;lanzar=function(p,vx,vz,v){if(!p.fijo)lanzarM(p,vx,vz,v)};
+window.MISIONES={MIS,LISTA,PATRON};
+}
 </script>
 </body>
 </html>
