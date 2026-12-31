@@ -189,7 +189,28 @@ const NOMBRES={popular:['La Esperanza','El Progreso','Villa Nueva','San Cristób
 function barrio(x,z){const{a,b}=zone(x,z),r=rng(a*7+31,b*13+5);r();const t=a==0&&b==0?'popular':TIPOS[r()*6|0];return{a,b,tipo:t,nombre:NOMBRES[t][r()*4|0]}}
 const PINTA=['#d9604c','#e8a23a','#4f9a94','#6f8fc9','#c96f9c','#8cab5a','#d8c25a','#b9785a','#e6e0d0','#7a6fb0'];
 // --- construcción de una cuadra ---
-function build(i,j){const k=i+','+j,r=rng(i,j),g=new T.Group(),L=new Lote(),col=[],piles=[],puertas=[],plano=[];g.position.set(i*S,0,j*S);
+// ===== cuartel general: exterior (ocupa la cuadra 0,-1) =====
+function ladriTex(base,junta,u,v){const t=new T.CanvasTexture(lienzo(256,256,g=>{g.fillStyle=junta;g.fillRect(0,0,256,256);for(let y=0,f=0;y<256;y+=16,f++)for(let x=f%2?-16:0;x<256;x+=32){g.fillStyle=base[(x*7+y*3+999)%base.length];g.fillRect(x+1,y+1,30,14)}}));t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(u,v);return new T.MeshLambertMaterial({map:t})}
+function mallaTex(u){const t=new T.CanvasTexture(lienzo(64,64,g=>{g.strokeStyle='#aab4bb';g.lineWidth=4;g.beginPath();g.moveTo(0,0);g.lineTo(64,64);g.moveTo(64,0);g.lineTo(0,64);g.stroke()}));t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(u,6);return new T.MeshBasicMaterial({map:t,transparent:true,alphaTest:.3,side:T.DoubleSide})}
+function cuartelExterior(k,i,j,B){const g=new T.Group(),col=[],plano=[],M_={},c=h=>M_[h]||=mat(h);g.position.set(i*S,0,j*S);
+ const b=(h,w,a,d,x,y,z)=>m(g,box,typeof h=='string'?c(h):h,w,a,d,x,y,z),choca=(x,z,w,d)=>col.push([i*S+x-w/2-.3,i*S+x+w/2+.3,j*S+z-d/2-.3,j*S+z+d/2+.3]);
+ b('#3a3d42',40,.04,40,20,0,20);b('#6b6963',31,.04,31,23.5,.03,23.5);
+ const lad=ladriTex(['#8a4330','#7b3a2a','#96503a'],'#8d857a',6,2),blo=ladriTex(['#9a958a','#8d887e','#a39e93'],'#6f6b64',3,3);
+ b(lad,24,3.6,16,22,1.8,18);b('#33363a',24.3,.9,16.3,22,4.05,18);b('#26282b',23.6,.1,15.6,22,4.52,18);choca(22,18,24,16);plano.push([10,10,24,16,'#8a4330']);
+ b(blo,4,5.6,13,36,2.8,16.5);b('#55534e',4.2,.2,13.2,36,5.7,16.5);choca(36,16.5,4,13);plano.push([34,10,4,13,'#77736a']);
+ b(blo,7,3.5,.06,27,1.75,26.02);b('#3f5a4a',4,2.9,.1,27,1.45,26.07);for(let y=.2;y<2.9;y+=.22)b('#2e4438',4,.04,.04,27,y,26.13);
+ b('#2b2d30',1.5,2.45,.08,17,1.22,26.04);b('#6d7074',1.3,2.35,.08,17,1.17,26.08);b('#d0d3d6',.1,.1,.08,17.45,1.1,26.15);b('#e8e4da',.9,.6,.05,18.6,1.7,26.05);b('#ffce73',.4,.15,.2,17,2.75,26.1);
+ for(const x of[13,21,31.5]){b('#c8c2b4',1.9,1.2,.06,x,2.1,26.02);b('#1d2530',1.7,1,.06,x,2.1,26.05);for(let n=-3;n<4;n++)b('#111111',.05,1,.04,x+n*.24,2.1,26.1)}
+ for(const[x,z]of[[14,13],[20,20],[29,15]]){b('#a9adb0',1.8,.9,1.4,x,5,z);b('#44474a',1.2,.06,.9,x,5.48,z)}
+ for(const x of[16,18]){b('#9ca1a5',.35,2,.35,x,5.5,11);b('#55585c',.55,.15,.55,x,6.55,11)}
+ for(const x of[14,19,25]){b('#777a7d',1.3,2.3,.08,x,1.15,9.96);b('#b9bcbf',.6,.8,.3,x+1.6,1.2,9.85);b('#555555',.08,2.4,.08,x+1.6,2.8,9.93)}
+ for(const[x,z]of[[10.1,26.1],[33.9,26.1],[10.1,9.9],[33.9,9.9]]){b('#dddddd',.25,.2,.4,x,3.4,z);b('#111111',.14,.14,.1,x,3.4,z+(z>18?.25:-.25))}
+ const malla=(x,z,w,d)=>{const L_=w||d;const o=m(g,new T.PlaneGeometry(1,1),mallaTex(L_*2),L_,2.4,1,x,1.2,z);if(!w)o.rotation.y=Math.PI/2;b('#8d949a',w||.08,.08,d||.08,x,2.42,z);for(let n=0;n<L_;n+=.5)b('#b9c0c6',.12,.12,.12,w?x-w/2+n:x,2.55,w?z:z-d/2+n);for(let n=0;n<=L_;n+=3)b('#70777d',.1,2.5,.1,w?x-w/2+n:x,1.25,w?z:z-d/2+n);choca(x,z,w||.1,d||.1)};
+ malla(11.5,38,5,0);malla(29,38,20,0);malla(9,23.5,0,29);malla(39,23.5,0,29);malla(24,9,30,0);
+ for(const x of[24,31]){b('#15161a',2.3,1.1,4.6,x,1,32.5);b('#1b1d22',2.2,.8,3,x,1.9,31.9);b('#4a6070',2.24,.5,2.6,x,1.95,31.9);for(const p of[-1.15,1.15])for(const q of[-1.5,1.5])b('#050505',.35,.75,.75,x+p,.4,32.5+q);choca(x,32.5,2.3,4.6)}
+ b('#2f4a38',2,1.2,1.1,12.5,.6,27);b('#22362a',2.1,.12,1.2,12.5,1.26,27);choca(12.5,27,2,1.1);
+ sc.add(g);chunks.set(k,{g,col,piles:[],puertas:[],plano,avX:false,avZ:false,especial:null,barrio:B})}
+function build(i,j){if(i==0&&j==-1)return cuartelExterior(i+','+j,i,j,barrio(i*S+20,j*S+20));const k=i+','+j,r=rng(i,j),g=new T.Group(),L=new Lote(),col=[],piles=[],puertas=[],plano=[];g.position.set(i*S,0,j*S);
  const de=a=>a[r()*a.length|0],ent_=(a,b)=>a+r()*(b-a),B=barrio(i*S+20,j*S+20),tipo=B.tipo;
  const choca=(x1,z1,x2,z2,m=.3)=>col.push([i*S+x1-m,i*S+x2+m,j*S+z1-m,j*S+z2+m]);
  const solido=(c,w,h,d,x,z,y0=0,mapa_)=>{L.caja(c,w,h,d,x,y0+h/2,z);choca(x-w/2,z-d/2,x+w/2,z+d/2);mapa_&&plano.push([x-w/2,z-d/2,w,d,mapa_])};
@@ -2717,7 +2738,7 @@ document.getElementById('estado')?.remove();
 <script>
 // ===== v37: misiones iniciales (El Patrón) =====
 {
-const PATRON={x:6.5,z:8};
+const PATRON={x:17,z:-13.2}; // puerta del cuartel
 const MIS={n:0,act:null,patron:null};
 const equipo=()=>(zone(P.x,P.z).t+1+(R()*5|0))%6;
 const sano=e=>e&&ents.includes(e)&&!e.muerto&&e.kind!='muerto';
@@ -2816,9 +2837,40 @@ function hablar(){const a=MIS.act,seguir=['Seguir',()=>{}];
   const m=LISTA[MIS.n%LISTA.length];
   dialog(`<h2>El Patrón · ${m.n}</h2><p>«${m.desc}»</p><p>Pago: ${plata(m.pago)} · ${m.xp} XP</p>`,[['Aceptar',aceptar],['Ahora no',()=>{}]])}
 
+// --- interior del cuartel: 20 x 14 m, techo a 3,6 m ---
+function entrarCuartel(){const W2=10,D2=7,H=3.6,g=new T.Group(),techo=new T.Group(),solid=[],M_={},c=h=>M_[h]||=mat(h),luz=h=>new T.MeshBasicMaterial({color:h});g.position.set(IX,0,IZ);sc.add(g);g.add(techo);
+ const b=(h,w,a,d,x,y,z,pa=g)=>m(pa,box,typeof h=='string'?c(h):h,w,a,d,x,y,z),duro=(x,z,w,d)=>solid.push([x-w/2,x+w/2,z-d/2,z+d/2]);
+ const lad=ladriTex(['#8a4330','#7b3a2a','#96503a'],'#8d857a',7,2),conc_=ladriTex(['#8b8983','#86847e'],'#7d7b76',3,2);
+ b('#77746d',W2*2,.1,D2*2,0,-.05,0);b(lad,W2*2,H,.3,0,H/2,-D2);b(conc_,W2*2,H,.3,0,H/2,D2);b(lad,.3,H,D2*2,-W2,H/2,0);b(conc_,.3,H,D2*2,W2,H/2,0);
+ b('#5d5a55',W2*2,.1,D2*2,0,H+.05,0,techo);for(const x of[-6.5,-3,.5,4,7.5])b('#3d3b38',.3,.22,D2*2,x,H-.11,0,techo);b('#8d9296',W2*2,.2,.25,0,H-.35,-D2+.6,techo);
+ b('#4b4e52',1.7,2.5,.1,0,1.25,D2-.17);b('#c3c9cf',.1,.1,.1,.6,1.1,D2-.25);
+ // sala de mando
+ b('#5a3320',3.4,.12,1.8,-6.2,.82,-2.4);for(const x of[-7.6,-4.8])b('#3b2214',.15,.8,1.4,x,.4,-2.4);duro(-6.2,-2.4,3.4,1.8);b('#e8e0c8',1.4,.02,.9,-6.2,.89,-2.4);
+ const silla=(x,z,dir,col='#6e1f1c',alto=1)=>{b(col,.65,.12,.65,x,.5,z);b(col,.65,alto,.14,x,.55+alto/2,z-dir*.3);b('#241a14',.5,.45,.5,x,.22,z);duro(x,z,.6,.6)};
+ for(const x of[-7.2,-6.2,-5.2]){silla(x,-3.6,1);silla(x,-1.2,-1)}silla(-8.4,-2.4,1,'#8a2420',1.4);
+ b('#6b4a2a',3.2,1.7,.08,-7,2.1,-D2+.2);b('#b98c5e',3,1.5,.04,-7,2.1,-D2+.26);for(let n=0;n<10;n++)b('#efeadc',.35,.45,.02,-8.2+(n%5)*.6,2.45-(n>4)*.65,-D2+.3);b('#c4121b',2.2,.03,.02,-7,2.15,-D2+.32).rotation.z=.2;
+ for(let n=0;n<6;n++){const x=-4.9+(n%3)*.8,y=2.45-(n>2)*.55;b('#111111',.76,.52,.1,x,y,-D2+.22);b(luz('#7fa6b8'),.66,.42,.02,x,y,-D2+.28)}b('#4a3020',2.6,.8,.7,-4.1,.4,-D2+.55);duro(-4.1,-D2+.55,2.6,.7);
+ b(conc_,.25,H,1.5,-2.5,H/2,-D2+.75);duro(-2.5,-D2+.75,.25,1.5);
+ // sala de cuero
+ const sofa=(x,z,w,d,ex,ez)=>{b('#6e1f1c',w,.45,d,x,.3,z);b('#7d2723',ex?.25:w,.6,ex?d:.25,x+ex*(w/2-.12),.8,z+ez*(d/2-.12));duro(x,z,w,d)};
+ sofa(-9,3,1,2.8,-1,0);sofa(-6.6,5.9,2.6,1,0,1);b('#5a3320',1.4,.4,.9,-6.8,.2,3.4);duro(-6.8,3.4,1.4,.9);
+ // comedor, plata y cocina
+ b('#6b3f22',2.8,.1,1.3,.8,.8,.6);for(const x of[-.4,2])b('#3b2214',.12,.8,1,x,.4,.6);duro(.8,.6,2.8,1.3);for(const x of[0,.9,1.8]){silla(x,-.45,1,'#5a2a1c',.8);silla(x,1.65,-1,'#5a2a1c',.8)}
+ for(let n=0;n<9;n++)b('#7fa66a',.28,.08+(n%3)*.07,.16,0+(n%5)*.4,.92,.4+(n>4)*.35);
+ b('#8d9296',4.2,.9,.8,1,.45,-D2+.6);b('#2b2d31',4.3,.08,.85,1,.94,-D2+.6);b('#8d9296',3,.8,.45,.6,2.4,-D2+.38);b('#c4c8cb',1,2.1,.8,3.6,1.05,-D2+.6);duro(1.5,-D2+.6,5.2,.8);
+ // armería enmallada (puerta abierta en z -1 a 1)
+ const reja=mallaTex(12);for(const[z,l]of[[-4,6],[3,4]]){const o=m(g,new T.PlaneGeometry(1,1),reja,l,H,1,4.6,H/2,z);o.rotation.y=Math.PI/2;duro(4.6,z,.15,l);for(const e of[-l/2,l/2])b('#4a4d52',.12,H,.12,4.6,H/2,z+e)}
+ const o=m(g,new T.PlaneGeometry(1,1),mallaTex(11),5.3,H,1,7.25,H/2,5);b('#4a4d52',5.3,.1,.1,7.25,H-.05,5);duro(7.25,5,5.3,.15);
+ b('#565a5e',.08,1.8,6,W2-.2,1.9,-2);for(let n=0;n<12;n++){const y=1.3+(n%3)*.55,z=-4.2+(n/3|0)*1.45;b('#16181a',.1,.12,1.1,W2-.3,y,z);b('#3b2a1c',.1,.25,.2,W2-.3,y-.15,z+.35)}
+ b('#5a3320',.9,.9,6,W2-.65,.45,-2);duro(W2-.65,-2,.9,6);
+ for(const[x,z]of[[5.6,-6],[6.7,-6.1],[5.7,-4.9],[5.6,4.1],[-9.2,-5.8],[3.6,6]]){b('#4d5533',.9,.7,.9,x,.35,z);b('#3b4228',.95,.08,.95,x,.72,z);duro(x,z,.9,.9)}
+ for(const[x,z]of[[-6.2,-2.4],[.8,.6],[7,-2],[-7,4]]){b('#222222',.03,.7,.03,x,H-.35,z,techo);b(luz('#ffd98a'),.6,.18,.6,x,H-.75,z,techo);const l=new T.PointLight('#ffe2b0',.5,11,1.5);l.position.set(x,H-.9,z);g.add(l)}
+ const h=human(-1,false,false,'patron');h.g.position.set(-8.3,0,-3.8);h.g.rotation.y=.9;g.add(h.g);duro(-8.3,-3.8,.6,.6);
+ REST=null;CASA={cuartel:true,h,techo,g,solid,items:[],W2,D2,spots:[],tele:null,out:{x:P.x,z:P.z}};P.x=IX;P.z=IZ+D2-1.9;P.a=Math.PI;CAM.yaw=Math.PI;say('Cuartel general. El Patrón lo espera en la sala de mando.')}
 function accion(){
-  if(!run||J||CASA||M||CINE||JG||SUBE||P.rag)return null;
-  const p=MIS.patron&&MIS.patron.e;if(p&&ents.includes(p)&&dist(p,P)<2.8)return['Hablar con El Patrón',hablar];
+  if(!run||J||M||CINE||JG||SUBE||P.rag)return null;
+  if(CASA)return CASA.cuartel&&!REST&&Math.hypot(P.x-IX+8.3,P.z-IZ+3.8)<2.8?['Hablar con El Patrón',hablar]:null;
+  if(dist(PATRON,P)<2.2)return['Entrar al cuartel',entrarCuartel];
   return MIS.act?MIS.act.m.accion(MIS.act):null}
 
 // --- interfaz ---
@@ -2830,13 +2882,13 @@ const destino=()=>MIS.act?(MIS.act.m.donde?MIS.act.m.donde(MIS.act):null):PATRON
 let antes=performance.now();
 function tick(){
   const t=performance.now(),dt=Math.min(.05,(t-antes)/1000);antes=t;
-  MIS.patron||={};figura(MIS.patron,'patron',PATRON,{a:1.57,hp:1e9,max:1e9,fijo:true});
+  MIS.patron||={};
   if(MIS.act&&run&&!CINE&&!J){const a=MIS.act,o=a.slots[0]&&a.slots[0].e;
     if(o&&o.mision&&(o.muerto||o.kind=='muerto')&&a.m.caido)a.m.caido(a);
     else if(a.m.tick)a.m.tick(a,dt)}
   const d=destino(),b=CASA?CASA.out:P;
   flecha.visible=!!d&&!CASA&&!J;if(d){flecha.position.set(d.x,3+Math.sin(t/250)*.15,d.z);flecha.rotation.y=t/500}
-  const a=MIS.act,txt=J?'':a?`${a.m.n}\n${a.m.ficha(a)}${d?` · ${Math.round(dist(d,b))} m`:''}`:`Misiones: busque a El Patrón · ${Math.round(dist(PATRON,b))} m`;
+  const a=MIS.act,txt=J?'':a?`${a.m.n}\n${a.m.ficha(a)}${d?` · ${Math.round(dist(d,b))} m`:''}`:`Misiones: vaya al cuartel · ${Math.round(dist(PATRON,b))} m`;
   if(caja.textContent!==txt)caja.textContent=txt;caja.style.display=txt?'':'none'}
 
 const mapaM=dibujarMapa;dibujarMapa=function(){mapaM();const d=destino();if(!d||J)return;
@@ -2864,7 +2916,7 @@ function menuMisiones(){if(!run||J||CINE)return;
   botones.push([`Guiarme donde El Patrón (${m(PATRON)})`,()=>marcar(PATRON)]);
   if(!a&&SITIOS[k][1])botones.push(['Ver el lugar de la próxima misión',()=>marcar(SITIOS[k][1])]);
   botones.push(['Cerrar',()=>{}]);
-  dialog(`<h2>Misiones</h2><p>Las misiones se aceptan hablando con El Patrón, en orden.</p><div style="max-height:38vh;overflow:auto">${filas}</div>`,botones);
+  dialog(`<h2>Misiones</h2><p>Las misiones se aceptan en el cuartel, hablando con El Patrón.</p><div style="max-height:38vh;overflow:auto">${filas}</div>`,botones);
   $('dlg').style.maxHeight='92vh';$('dlg').style.overflowY='auto'}
 document.head.insertAdjacentHTML('beforeend','<style>#mision{pointer-events:auto!important;cursor:pointer;white-space:pre-line}#mision::after{content:"\\A☰ Ver misiones";color:#f5b52e}</style>');
 caja.onpointerdown=e=>{e.preventDefault();e.stopPropagation();menuMisiones()};
