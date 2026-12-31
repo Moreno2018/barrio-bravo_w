@@ -1300,7 +1300,7 @@ function morir(){if(M)bajar();if(MG)cerrarMG();soltar();olvidar();P.tumbo=0;cons
 // ===== esconderse =====
 let escondido=0;
 const esc=document.createElement('div');esc.id='esc';document.body.append(esc);
-function esconder(dt){esc.style.display=CASA?'block':'none';if(!CASA){escondido=0;return}
+function esconder(dt){esc.style.display=CASA&&!CASA.cuartel?'block':'none';if(!CASA){escondido=0;return}
   if(run&&escondido<10&&(escondido+=dt)>=10){olvidar();if(CARGA)CARGA.limpio=true}
   const ya=escondido>=10;esc.textContent=ya?'Escondido':'No escondido';esc.style.color=ya?'#8fe08a':'#ff8d7a'}
 // ===== interfaz =====
@@ -1963,7 +1963,8 @@ function parqueaderos(){
   if(o){if(d>60){quitar(o);p.o=null}else n++}
   else if(!p.usado&&d<45&&n<22&&!motos.some(q=>pisa(q,p.x,p.z,p.a,true))){const i=CARROS[Math.abs(Math.round(p.x*7+p.z*3))%CARROS.length];p.o=nuevo(i,p.x,p.z,p.a);p.o.k='sitio'+p.x+','+p.z;n++}}}
 function alCallejon(){
- for(const e of ents){if(e.kind!='vendedor'||e.ubicado)continue;const X=Math.floor(e.x/S)*S,Z=Math.floor(e.z/S)*S,l=[];
+ for(const e of ents){if(e.kind!='vendedor'||e.ubicado)continue;let X=Math.floor(e.x/S)*S,Z=Math.floor(e.z/S)*S,l=[];if(X==0&&Z==-S)X=S; // no tapar la puerta del cuartel
+  
   for(let x=11;x<=30;x+=1)for(let z=10;z<=31;z+=1)l.push([Math.hypot(x-15,z-24),X+x,Z+z]);
   l.sort((a,b)=>a[0]-b[0]);
   const libreAqui=([,x,z])=>{for(let u=-.8;u<=2.4;u+=.4)for(let w=-2.4;w<=2.4;w+=.4)if(blocked(x+u,z+w))return false;return!motos.some(q=>!q.vitrina&&pisa(q,x+1.15,z,0,true))};
@@ -2891,7 +2892,10 @@ function tick(){
   const a=MIS.act,txt=J?'':a?`${a.m.n}\n${a.m.ficha(a)}${d?` · ${Math.round(dist(d,b))} m`:''}`:`Misiones: vaya al cuartel · ${Math.round(dist(PATRON,b))} m`;
   if(caja.textContent!==txt)caja.textContent=txt;caja.style.display=txt?'':'none'}
 
-const mapaM=dibujarMapa;dibujarMapa=function(){mapaM();const d=destino();if(!d||J)return;
+const mapaM=dibujarMapa;dibujarMapa=function(){mapaM();if(J)return;
+  {const c=mapa.getContext('2d'),b=CASA?CASA.out:P,qx=grande?b.x+PAN.x:b.x,qz=grande?b.z+PAN.z:b.z,e=grande?.9:2.6,x=clamp(150+(PATRON.x-qx)*e,62,238),y=clamp(150+(PATRON.z-qz)*e,30,270);
+   c.font='bold 26px sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#000';c.strokeText('★ Cuartel',x,y-18);c.fillStyle='#ff5a4e';c.fillText('★ Cuartel',x,y-18)}
+  const d=destino();if(!d)return;
   const c=mapa.getContext('2d'),b=CASA?CASA.out:P,qx=grande?b.x+PAN.x:b.x,qz=grande?b.z+PAN.z:b.z,e=grande?.9:2.6;
   const x=clamp(150+(d.x-qx)*e,18,282),y=clamp(150+(d.z-qz)*e,18,282);
   c.fillStyle='#f5b52e';c.beginPath();c.arc(x,y,15,0,7);c.fill();c.fillStyle='#111';c.font='bold 22px sans-serif';c.textAlign='center';c.fillText(MIS.act?'!':'P',x,y+8)};
